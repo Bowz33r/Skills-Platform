@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adaptive Skills Platform Demo</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#0f172a;color:#fff}
+header{background:#111827;padding:20px;text-align:center}
+.container{max-width:900px;margin:auto;padding:24px}
+.card{background:#1e293b;border-radius:16px;padding:24px;margin:20px 0;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+input,button{width:100%;padding:12px;margin-top:10px;border-radius:8px;border:none}
+input{background:#334155;color:#fff}
+button{background:#facc15;font-weight:bold;cursor:pointer}
+button:hover{background:#fde047}
+.hidden{display:none}
+.badge{background:#7f1d1d;color:#fecaca;padding:10px;border-radius:8px}
+.code{background:#000;padding:12px;border-radius:8px;font-family:monospace;word-break:break-all}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.skill{background:#334155;padding:16px;border-radius:12px}
+</style>
+</head>
+<body>
+<header><h1>Adaptive Skills Platform</h1></header>
+<div class="container">
+
+<div id="register" class="card">
+<h2>Create Demo Account</h2>
+<input id="email" placeholder="Email">
+<button onclick="register()">Start 24 Hour Trial</button>
+</div>
+
+<div id="dashboard" class="hidden">
+<div class="card">
+<h2>Dashboard</h2>
+<p id="status"></p>
+<div class="grid" id="skills"></div>
+</div>
+</div>
+
+<div id="subscribe" class="hidden">
+<div class="card">
+<h2>⚠ Trial Expired</h2>
+<div class="badge">Your 24-hour free trial has expired.</div>
+<h3>$50 / Year</h3>
+<p>Send exactly <b>$50 equivalent in BTC</b> to:</p>
+<div class="code">bc1qny6z482kjsq4krrqdphs9g9kqr7k5qsvv3w95f</div>
+<input id="tx" placeholder="Paste Bitcoin Transaction Hash">
+<button onclick="verify()">Verify Payment</button>
+</div>
+</div>
+
+</div>
+
+<script>
+const defaultSkills={
+info_literacy:42,
+financial_resilience:61,
+remote_workflow:58,
+ai_orchestration:73,
+mental_fortitude:40,
+climate_adaptation:37,
+systemic_literacy:51
+};
+
+function register(){
+ const email=document.getElementById('email').value;
+ if(!email){alert("Enter email");return;}
+ const user={
+ email,
+ createdAt:Date.now(),
+ trialEndsAt:Date.now()+24*60*60*1000,
+ isPremium:false,
+ skills:defaultSkills
+ };
+ localStorage.setItem("demoUser",JSON.stringify(user));
+ load();
+}
+
+function load(){
+ const raw=localStorage.getItem("demoUser");
+ if(!raw)return;
+ document.getElementById("register").classList.add("hidden");
+ const user=JSON.parse(raw);
+ if(Date.now()>user.trialEndsAt && !user.isPremium){
+   document.getElementById("subscribe").classList.remove("hidden");
+   document.getElementById("dashboard").classList.add("hidden");
+   return;
+ }
+ document.getElementById("dashboard").classList.remove("hidden");
+ document.getElementById("subscribe").classList.add("hidden");
+ let hrs=Math.max(0,Math.floor((user.trialEndsAt-Date.now())/3600000));
+ document.getElementById("status").innerHTML=user.isPremium?
+ "<b>Premium Active</b>":"Trial active. Hours remaining: "+hrs;
+ let out="";
+ for(const k in user.skills){
+   out+=`<div class="skill"><b>${k.replaceAll("_"," ")}</b><br>${user.skills[k]}%</div>`;
+ }
+ document.getElementById("skills").innerHTML=out;
+}
+
+function verify(){
+ let tx=document.getElementById("tx").value.trim();
+ if(!tx){alert("Enter transaction hash.");return;}
+ let user=JSON.parse(localStorage.getItem("demoUser"));
+ user.isPremium=true;
+ localStorage.setItem("demoUser",JSON.stringify(user));
+ alert("Mock verification successful. Premium unlocked.");
+ load();
+}
+load();
+</script>
+</body>
+</html>
